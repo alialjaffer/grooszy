@@ -119,7 +119,7 @@ test("(c) access token is not in HTML, localStorage, sessionStorage, or non-Http
 
   // Session cookies should all be HttpOnly
   const sessionCookies = nonHttpOnlyCookies.filter((c) =>
-    c.name.startsWith("et_session")
+    c.name.startsWith("grooszy_session")
   );
   expect(sessionCookies).toHaveLength(0);
 });
