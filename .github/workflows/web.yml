@@ -72,7 +72,7 @@ jobs:
       - run: npm run build
         working-directory: web
       - run: go run ./cmd/e2e-fixturegen
-      - run: npx playwright install chromium
+      - run: npx playwright install --with-deps chromium
       - run: npx playwright test
 
   image:
