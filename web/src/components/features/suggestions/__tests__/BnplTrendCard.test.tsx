@@ -54,7 +54,7 @@ describe("BnplTrendCard", () => {
 
     expect(screen.getByRole("link", { name: "2026-04" })).toHaveAttribute(
       "href",
-      "/overview/transactions?from=2026-04-01&to=2026-04-31"
+      "/overview/transactions?from=2026-04-01&to=2026-04-30"
     );
   });
 

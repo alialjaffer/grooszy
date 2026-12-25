@@ -53,7 +53,7 @@ describe("CreditCardCoverageCard", () => {
 
     expect(screen.getByRole("link", { name: "2026-02" })).toHaveAttribute(
       "href",
-      "/overview/transactions?from=2026-02-01&to=2026-02-31&bucket=card_payments"
+      "/overview/transactions?from=2026-02-01&to=2026-02-28&bucket=card_payments"
     );
   });
 });
