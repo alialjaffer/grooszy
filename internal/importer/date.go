@@ -10,6 +10,15 @@ import (
 
 var ErrInvalidDateFormat = errors.New("invalid date format")
 
+// formatPeriod returns the YYYY-MM-DD form of a parsed period date, or "" when
+// the statement had no period, so the database stores NULL.
+func formatPeriod(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.Format("2006-01-02")
+}
+
 // ParseStatementDate parses a statement period date in one of three formats:
 // DD/MM/YYYY (Alinma), YYYY/MM/DD (Al Rajhi), or YYYY-MM-DD (ISO).
 // It returns an error for impossible dates (e.g., 31/02/2026) or ambiguous formats.
