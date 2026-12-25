@@ -139,6 +139,12 @@ func (s *Server) transactions(w http.ResponseWriter, r *http.Request, id auth.Id
 		f.Offset = offset
 	}
 
+	view := q.Get("view")
+	if view != "" && view != "chart" {
+		writeError(w, http.StatusBadRequest, "view must be chart")
+		return
+	}
+
 	result, err := store.Transactions(r.Context(), f)
 	switch {
 	case errors.Is(err, ledger.ErrBadFilter):
@@ -146,6 +152,8 @@ func (s *Server) transactions(w http.ResponseWriter, r *http.Request, id auth.Id
 	case err != nil:
 		s.log.Error("read transactions failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "could not read transactions")
+	case view == "chart":
+		writeJSON(w, http.StatusOK, result.ChartView())
 	default:
 		writeJSON(w, http.StatusOK, result)
 	}

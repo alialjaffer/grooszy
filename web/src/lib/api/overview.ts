@@ -1,5 +1,6 @@
 import {
   AccountsResponse,
+  ChartTransactionsResponse,
   MonthlyResponse,
   SpendingByTimeResponse,
   TransactionsResponse,
@@ -65,9 +66,7 @@ export interface GetTransactionsParams {
   offset?: number;
 }
 
-export async function getTransactions(
-  params?: GetTransactionsParams
-): Promise<TransactionsResponse> {
+function transactionsUrl(params?: GetTransactionsParams): URL {
   const url = new URL("/api/bff/transactions", window.location.origin);
 
   if (params?.from) url.searchParams.set("from", params.from);
@@ -78,7 +77,26 @@ export async function getTransactions(
   if (params?.merchant_id) url.searchParams.set("merchant_id", params.merchant_id.toString());
   if (params?.limit) url.searchParams.set("limit", params.limit.toString());
   if (params?.offset) url.searchParams.set("offset", params.offset.toString());
+  return url;
+}
 
+export async function getTransactions(
+  params?: GetTransactionsParams
+): Promise<TransactionsResponse> {
+  const response = await fetch(transactionsUrl(params).toString());
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch transactions");
+  }
+
+  return response.json();
+}
+
+export async function getChartTransactions(
+  params?: GetTransactionsParams
+): Promise<ChartTransactionsResponse> {
+  const url = transactionsUrl(params);
+  url.searchParams.set("view", "chart");
   const response = await fetch(url.toString());
 
   if (!response.ok) {

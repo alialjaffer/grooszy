@@ -3,6 +3,7 @@ import { render, waitFor } from "@testing-library/react";
 
 const api = vi.hoisted(() => ({
   getTransactions: vi.fn(),
+  getChartTransactions: vi.fn(),
   getMonthlyOverview: vi.fn(),
   getCategories: vi.fn(),
 }));
@@ -13,6 +14,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/api/overview", () => ({
   getTransactions: api.getTransactions,
+  getChartTransactions: api.getChartTransactions,
   getMonthlyOverview: api.getMonthlyOverview,
 }));
 vi.mock("@/lib/api/categories", () => ({ getCategories: api.getCategories }));
@@ -24,6 +26,7 @@ const pending = () => new Promise<never>(() => {});
 describe("TransactionsList", () => {
   beforeEach(() => {
     api.getTransactions.mockReset().mockImplementation(pending);
+    api.getChartTransactions.mockReset().mockImplementation(pending);
     api.getMonthlyOverview.mockReset().mockImplementation(pending);
     api.getCategories.mockReset().mockImplementation(pending);
   });
@@ -31,6 +34,9 @@ describe("TransactionsList", () => {
   it("requests the chart rows without waiting for the page rows", async () => {
     render(<TransactionsList searchParams={{}} />);
 
-    await waitFor(() => expect(api.getTransactions).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(api.getTransactions).toHaveBeenCalledTimes(1);
+      expect(api.getChartTransactions).toHaveBeenCalledTimes(1);
+    });
   });
 });
