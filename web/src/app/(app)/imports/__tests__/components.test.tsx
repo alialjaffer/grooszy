@@ -145,9 +145,7 @@ describe("ReviewScreen", () => {
 
   it("disables buttons during commit", async () => {
     const preview = fixture.alrajhi_ok as ImportPreview;
-    vi.mocked(commitImport).mockImplementation(
-      () => new Promise((resolve) => setTimeout(() => resolve({ inserted: 1 }), 100))
-    );
+    vi.mocked(commitImport).mockImplementation(() => new Promise(() => {}));
 
     render(<ReviewScreen preview={preview} onReset={mockOnReset} />);
     const user = userEvent.setup();
