@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"testing"
 
 	"github.com/aliAljaffer/grooszy/parsers/statement"
@@ -301,8 +302,7 @@ func TestResumeExpiryCleanup(t *testing.T) {
 		t.Fatalf("cleanup: %v", err)
 	}
 
-	rec, err := store.ImportByID(ctx, importID1)
-	if err == nil && rec.Status == "pending" {
-		t.Errorf("stale pending import should have been cleaned up, but import %d still exists", importID1)
+	if _, err := store.ImportByID(ctx, importID1); !errors.Is(err, ErrNotFound) {
+		t.Errorf("stale pending import should have been cleaned up, but import %d lookup returned %v", importID1, err)
 	}
 }
