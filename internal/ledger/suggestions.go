@@ -46,6 +46,16 @@ type CardCoverageResult struct {
 }
 
 func (s *Store) CardCoverage(ctx context.Context, fromMonth, toMonth string) (CardCoverageResult, error) {
+	months, err := s.Monthly(ctx, fromMonth, toMonth)
+	if err != nil {
+		return CardCoverageResult{}, err
+	}
+	return s.CardCoverageFromMonths(ctx, fromMonth, toMonth, months)
+}
+
+// CardCoverageFromMonths evaluates card coverage from the Monthly rows of the
+// same range, so a caller that already holds them does not aggregate again.
+func (s *Store) CardCoverageFromMonths(ctx context.Context, fromMonth, toMonth string, months []Month) (CardCoverageResult, error) {
 	var out CardCoverageResult
 	out.Evidence.Months = []CardCoverageMonth{}
 	out.Period.From = fromMonth
@@ -55,11 +65,6 @@ func (s *Store) CardCoverage(ctx context.Context, fromMonth, toMonth string) (Ca
 		return out, err
 	}
 	out.Decision = decision
-
-	months, err := s.Monthly(ctx, fromMonth, toMonth)
-	if err != nil {
-		return out, err
-	}
 
 	first, last, err := monthBounds(fromMonth, toMonth)
 	if err != nil {

@@ -29,7 +29,7 @@ const (
 // Row-level queries are deliberately absent.
 type chatReader interface {
 	Monthly(ctx context.Context, fromMonth, toMonth string) ([]ledger.Month, error)
-	CardCoverage(ctx context.Context, fromMonth, toMonth string) (ledger.CardCoverageResult, error)
+	CardCoverageFromMonths(ctx context.Context, fromMonth, toMonth string, months []ledger.Month) (ledger.CardCoverageResult, error)
 	Recurring(ctx context.Context, fromMonth, toMonth string) (ledger.RecurringResult, error)
 	BNPL(ctx context.Context, fromMonth, toMonth string) (ledger.BNPLResult, error)
 }
@@ -73,7 +73,7 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request, _ auth.Identity) {
 		writeJSON(w, http.StatusOK, map[string]string{"reply": chatNoDataReply})
 		return
 	}
-	card, err := store.CardCoverage(r.Context(), from, to)
+	card, err := store.CardCoverageFromMonths(r.Context(), from, to, months)
 	if err != nil {
 		s.log.Error("chat card coverage failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "could not read the summary")
