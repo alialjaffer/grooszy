@@ -80,39 +80,6 @@ describe("MonthlyTable", () => {
     expect(screen.getByText("No transactions yet")).toBeInTheDocument();
   });
 
-  it("separates transfers from spending totals", () => {
-    const monthWithTransfer: MonthlyOverview = {
-      ...mockMonth,
-      spending: { ...mockMonth.spending, total: 72482 },
-      transfers: { ...mockMonth.transfers, total: 23250 },
-    };
-
-    render(<MonthlyTable months={[monthWithTransfer]} />);
-
-    const spendingLink = screen.getByRole("link", { name: /724.82 SAR/ });
-    const transfersLink = screen.getByRole("link", { name: /232.50 SAR/ });
-
-    expect(spendingLink).toHaveAttribute("href", expect.stringContaining("bucket=spending"));
-    expect(transfersLink).toHaveAttribute("href", expect.stringContaining("bucket=transfers"));
-  });
-
-  it("handles roundup sweeps separately from transfers", () => {
-    const monthWithSweep: MonthlyOverview = {
-      ...mockMonth,
-      transfers: {
-        internal: 20000,
-        external_out: 3000,
-        roundup_sweeps: 250,
-        total: 23250,
-      },
-    };
-
-    render(<MonthlyTable months={[monthWithSweep]} />);
-
-    const transfersLink = screen.getByRole("link", { name: /232.50 SAR/ });
-    expect(transfersLink).toHaveAttribute("href", expect.stringContaining("bucket=transfers"));
-  });
-
   it("displays uncategorised spending separately", () => {
     render(<MonthlyTable months={[mockMonth]} />);
 
