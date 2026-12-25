@@ -143,8 +143,11 @@ func TestMerchantAliasReplacesTheDisplayedName(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Transactions: %v", err)
 	}
-	if len(result.Rows) != 1 || result.Rows[0].MerchantName == nil || *result.Rows[0].MerchantName != alias {
-		t.Fatalf("merchant name = %v, want %q", result.Rows[0].MerchantName, alias)
+	if len(result.Rows) != 1 {
+		t.Fatalf("rows = %d, want 1", len(result.Rows))
+	}
+	if got := result.Rows[0].MerchantName; got == nil || *got != alias {
+		t.Fatalf("merchant name = %v, want %q", got, alias)
 	}
 
 	if err := s.SetMerchantAlias(ctx, merchant, nil); err != nil {
@@ -153,6 +156,9 @@ func TestMerchantAliasReplacesTheDisplayedName(t *testing.T) {
 	result, err = s.Transactions(ctx, TransactionFilter{})
 	if err != nil {
 		t.Fatalf("Transactions: %v", err)
+	}
+	if len(result.Rows) != 1 {
+		t.Fatalf("rows after clear = %d, want 1", len(result.Rows))
 	}
 	if got := result.Rows[0].MerchantName; got == nil || *got != "RENT AGENCY" {
 		t.Fatalf("merchant name after clear = %v, want canonical", got)
