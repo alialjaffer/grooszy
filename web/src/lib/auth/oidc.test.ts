@@ -3,6 +3,17 @@ import * as http from "node:http";
 import { AddressInfo } from "node:net";
 import { buildAuthorizationUrl, fetchDiscovery, exchangeCode, refreshToken, resetDiscoveryCache } from "./oidc";
 
+async function withServer(server: http.Server, run: (url: string) => Promise<void>): Promise<void> {
+  await new Promise<void>((resolve) => server.listen(0, resolve));
+  try {
+    const addr = server.address() as AddressInfo;
+    await run(`http://localhost:${addr.port}/`);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    resetDiscoveryCache();
+  }
+}
+
 describe("oidc", () => {
   const issuer = "https://keycloak.example.com/realms/homelab/";
 
@@ -161,10 +172,7 @@ describe("oidc", () => {
         }
       });
 
-      return new Promise<void>((resolve) => {
-        server2.listen(0, async () => {
-          const addr = server2.address() as AddressInfo;
-          const url = `http://localhost:${addr.port}/`;
+      await withServer(server2, async (url) => {
 
           const doc1 = await fetchDiscovery(url);
           const doc2 = await fetchDiscovery(url);
@@ -172,11 +180,6 @@ describe("oidc", () => {
           expect(requestCount).toBe(1);
           expect(doc1).toEqual(doc2);
 
-          server2.close(() => {
-            resetDiscoveryCache();
-            resolve();
-          });
-        });
       });
     });
 
@@ -190,10 +193,7 @@ describe("oidc", () => {
         res.end();
       });
 
-      return new Promise<void>((resolve) => {
-        server2.listen(0, async () => {
-          const addr = server2.address() as AddressInfo;
-          const url = `http://localhost:${addr.port}/`;
+      await withServer(server2, async (url) => {
 
           try {
             await fetchDiscovery(url);
@@ -211,11 +211,6 @@ describe("oidc", () => {
 
           expect(requestCount).toBe(2);
 
-          server2.close(() => {
-            resetDiscoveryCache();
-            resolve();
-          });
-        });
       });
     });
 
@@ -241,10 +236,7 @@ describe("oidc", () => {
         }
       });
 
-      return new Promise<void>((resolve) => {
-        server2.listen(0, async () => {
-          const addr = server2.address() as AddressInfo;
-          const url = `http://localhost:${addr.port}/`;
+      await withServer(server2, async (url) => {
 
           await fetchDiscovery(url);
           expect(requestCount).toBe(1);
@@ -257,11 +249,6 @@ describe("oidc", () => {
           await fetchDiscovery(url);
           expect(requestCount).toBe(2);
 
-          server2.close(() => {
-            resetDiscoveryCache();
-            resolve();
-          });
-        });
       });
     });
   });
