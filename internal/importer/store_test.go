@@ -645,3 +645,32 @@ func TestCommitMultipleExactDuplicatesReturnAllSkippedWithReasons(t *testing.T) 
 		t.Errorf("skipped rows should be 0 and 1, got %v", skippedRowIDs)
 	}
 }
+
+func TestBackfillMerchantsWithNullBillerColumns(t *testing.T) {
+	store := testStore(t)
+	svc := NewService(store)
+	ctx := context.Background()
+
+	first := tx("2026-01-05", 2575, 0, "card purchase one")
+	first.MerchantRaw = "SAMPLE STORE"
+	p := upload(t, svc, []byte("statement legacy"), testStatement("00000000000002", []statement.Transaction{first}))
+	if _, err := svc.Commit(ctx, p.ImportID, nil); err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+
+	if _, err := store.pool.Exec(ctx, `
+		update transaction set merchant_id = null, biller_code = null, biller_account = null
+		where import_id = $1`, p.ImportID); err != nil {
+		t.Fatalf("reset legacy row: %v", err)
+	}
+
+	if err := BackfillMerchants(ctx, store.pool); err != nil {
+		t.Fatalf("backfill: %v", err)
+	}
+
+	var merchantID *int64
+	store.pool.QueryRow(ctx, `select merchant_id from transaction where import_id = $1`, p.ImportID).Scan(&merchantID)
+	if merchantID == nil {
+		t.Fatal("merchant_id is still null after backfill")
+	}
+}
