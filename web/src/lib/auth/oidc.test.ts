@@ -280,7 +280,7 @@ describe("oidc", () => {
                 body += chunk;
               });
               req.on("end", () => {
-                if (body.includes("grant_type=authorization_code") && body.includes("code_verifier=") && body.includes("redirect_uri=")) {
+                if (body.includes("grant_type=authorization_code") && body.includes("code_verifier=") && body.includes("redirect_uri=") && !body.includes("code=auth-code-secret")) {
                   res.writeHead(200, { "Content-Type": "application/json" });
                   res.end(
                     JSON.stringify({
@@ -330,20 +330,19 @@ describe("oidc", () => {
     });
 
     it("throws error without including code or token in message on 400", async () => {
-      try {
-        await exchangeCode({
-          tokenEndpoint: `${serverUrl}protocol/openid-connect/token`,
-          clientId: "client",
-          redirectUri: "https://app.example.com/callback",
-          code: "auth-code-secret",
-          verifier: "code-verifier-secret",
-        });
-        expect.fail("Should have thrown");
-      } catch (error) {
-        const message = String(error);
-        expect(message).not.toContain("auth-code-secret");
-        expect(message).not.toContain("code-verifier-secret");
-      }
+      const error = await exchangeCode({
+        tokenEndpoint: `${serverUrl}protocol/openid-connect/token`,
+        clientId: "client",
+        redirectUri: "https://app.example.com/callback",
+        code: "auth-code-secret",
+        verifier: "code-verifier-secret",
+      }).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(Error);
+      const message = String(error);
+      expect(message).toContain("Token exchange failed: 400");
+      expect(message).not.toContain("auth-code-secret");
+      expect(message).not.toContain("code-verifier-secret");
     });
   });
 
