@@ -61,36 +61,33 @@ func (s *Store) CardCoverage(ctx context.Context, fromMonth, toMonth string) (Ca
 		return out, err
 	}
 
+	first, last, err := monthBounds(fromMonth, toMonth)
+	if err != nil {
+		return out, err
+	}
+
 	for _, m := range months {
 		if m.CreditCardCoverage.UncoveredShare > 0 {
-			month := CardCoverageMonth{
+			out.Evidence.Months = append(out.Evidence.Months, CardCoverageMonth{
 				Month:             m.Month,
 				CardPayments:      m.CardPayments,
 				PurchasesRecorded: m.CreditCardCoverage.PurchasesRecorded,
 				Uncovered:         m.CreditCardCoverage.Uncovered,
 				UncoveredShare:    m.CreditCardCoverage.UncoveredShare,
 				TransactionIDs:    []int64{},
-			}
+			})
+		}
+	}
 
-			rows, queryErr := s.db.Query(ctx, `
-				select id from transaction
-				where kind = 'card_payment' and debit > 0
-				  and posted_date >= $1 and posted_date < $1::date + interval '1 month'
-				order by posted_date`,
-				m.Month+"-01")
-			if queryErr != nil {
-				return out, fmt.Errorf("read card payment ids: %w", queryErr)
+	if len(out.Evidence.Months) > 0 {
+		idsByMonth, err := s.cardPaymentIDsByMonth(ctx, first, last)
+		if err != nil {
+			return out, err
+		}
+		for i := range out.Evidence.Months {
+			if ids, ok := idsByMonth[out.Evidence.Months[i].Month]; ok {
+				out.Evidence.Months[i].TransactionIDs = ids
 			}
-			for rows.Next() {
-				var id int64
-				if err := rows.Scan(&id); err != nil {
-					rows.Close()
-					return out, fmt.Errorf("scan card payment id: %w", err)
-				}
-				month.TransactionIDs = append(month.TransactionIDs, id)
-			}
-			rows.Close()
-			out.Evidence.Months = append(out.Evidence.Months, month)
 		}
 	}
 
@@ -113,6 +110,35 @@ func (s *Store) CardCoverage(ctx context.Context, fromMonth, toMonth string) (Ca
 	out.NextStep = fmt.Sprintf("Import the card statement for %s.", out.Evidence.Months[0].Month)
 
 	return out, nil
+}
+
+// cardPaymentIDsByMonth reads the card payment ids of a month range in one query.
+func (s *Store) cardPaymentIDsByMonth(ctx context.Context, first, last string) (map[string][]int64, error) {
+	rows, err := s.db.Query(ctx, `
+		select to_char(posted_date, 'YYYY-MM'), array_agg(id order by posted_date, id)
+		from transaction
+		where kind = 'card_payment' and debit > 0
+		  and posted_date >= $1::date and posted_date <= $2::date
+		group by 1`,
+		first, last)
+	if err != nil {
+		return nil, fmt.Errorf("read card payment ids: %w", err)
+	}
+	defer rows.Close()
+
+	idsByMonth := map[string][]int64{}
+	for rows.Next() {
+		var month string
+		var ids []int64
+		if err := rows.Scan(&month, &ids); err != nil {
+			return nil, fmt.Errorf("scan card payment ids: %w", err)
+		}
+		idsByMonth[month] = ids
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return idsByMonth, nil
 }
 
 type RecurringSeries struct {
