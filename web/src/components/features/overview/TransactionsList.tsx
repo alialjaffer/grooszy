@@ -138,12 +138,13 @@ export function TransactionsList({ searchParams }: TransactionsListProps) {
           });
 
         const result = await getTransactions(params);
-        setData(result);
+        if (!cancelled) setData(result);
       } catch (err) {
+        if (cancelled) return;
         const message = err instanceof Error ? err.message : "Failed to load transactions";
         setError(message);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     }
 
