@@ -423,7 +423,8 @@ func (s *Store) BNPL(ctx context.Context, fromMonth, toMonth string) (BNPLResult
 	rows, err := s.db.Query(ctx, `
 		select to_char(t.posted_date, 'YYYY-MM'),
 		       sum(t.debit),
-		       count(*)
+		       count(*),
+		       array_agg(t.id order by t.posted_date, t.id)
 		from transaction t
 		join merchant m on t.merchant_id = m.id
 		where m.is_bnpl = true and t.debit > 0
@@ -439,32 +440,9 @@ func (s *Store) BNPL(ctx context.Context, fromMonth, toMonth string) (BNPLResult
 	monthData := []BNPLMonth{}
 	for rows.Next() {
 		var m BNPLMonth
-		m.TransactionIDs = []int64{}
-		if err := rows.Scan(&m.Month, &m.BNPLOutflow, &m.PaymentCount); err != nil {
+		if err := rows.Scan(&m.Month, &m.BNPLOutflow, &m.PaymentCount, &m.TransactionIDs); err != nil {
 			return out, fmt.Errorf("read bnpl row: %w", err)
 		}
-
-		txRows, queryErr := s.db.Query(ctx, `
-			select t.id from transaction t
-			join merchant m on t.merchant_id = m.id
-			where m.is_bnpl = true and t.debit > 0
-			  and to_char(t.posted_date, 'YYYY-MM') = $1
-			order by t.posted_date`,
-			m.Month)
-		if queryErr != nil {
-			rows.Close()
-			return out, fmt.Errorf("read bnpl transaction ids: %w", queryErr)
-		}
-		for txRows.Next() {
-			var id int64
-			if err := txRows.Scan(&id); err != nil {
-				txRows.Close()
-				rows.Close()
-				return out, fmt.Errorf("scan bnpl transaction id: %w", err)
-			}
-			m.TransactionIDs = append(m.TransactionIDs, id)
-		}
-		txRows.Close()
 		monthData = append(monthData, m)
 	}
 	if err := rows.Err(); err != nil {
