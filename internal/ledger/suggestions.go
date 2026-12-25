@@ -189,79 +189,57 @@ func (s *Store) Recurring(ctx context.Context, fromMonth, toMonth string) (Recur
 	if err != nil {
 		return out, fmt.Errorf("read recurring: %w", err)
 	}
-	defer rows.Close()
 
+	var candidates []RecurringSeries
 	for rows.Next() {
 		var series RecurringSeries
 		var median float64
 		if err := rows.Scan(&series.MerchantID, &series.Merchant, &series.Count, &series.DistinctMonths,
 			&median, &series.TotalAmount, &series.FirstDate, &series.LastDate); err != nil {
+			rows.Close()
 			return out, fmt.Errorf("read recurring row: %w", err)
 		}
 		series.MedianAmount = int64(math.Round(median))
 		series.TransactionIDs = []int64{}
-
-		dateAmountRows, dateErr := s.db.Query(ctx, `
-			select t.posted_date, t.debit from transaction t
-			join merchant m on t.merchant_id = m.id
-			where m.id = $1 and t.debit > 0 and t.counts_as_spending
-			  and t.posted_date >= $2::date and t.posted_date <= $3::date
-			order by t.posted_date`,
-			series.MerchantID, first, last)
-		if dateErr != nil {
-			rows.Close()
-			return out, fmt.Errorf("read recurring dates: %w", dateErr)
-		}
-
-		var dates []time.Time
-		var amounts []int64
-		for dateAmountRows.Next() {
-			var d time.Time
-			var amt int64
-			if err := dateAmountRows.Scan(&d, &amt); err != nil {
-				dateAmountRows.Close()
-				rows.Close()
-				return out, fmt.Errorf("scan recurring date: %w", err)
-			}
-			dates = append(dates, d)
-			amounts = append(amounts, amt)
-		}
-		dateAmountRows.Close()
-
-		if !isValidRecurringSeries(series.MedianAmount, dates, amounts, maxGapDays, amountTolerancePercent) {
-			continue
-		}
-
-		cadenceDays := calculateCadenceDays(dates)
-		if cadenceDays > 0 {
-			series.CadenceDays = &cadenceDays
-		}
-
-		txRows, queryErr := s.db.Query(ctx, `
-			select t.id from transaction t
-			join merchant m on t.merchant_id = m.id
-			where m.id = $1 and t.debit > 0 and t.counts_as_spending
-			  and t.posted_date >= $2::date and t.posted_date <= $3::date
-			order by t.posted_date`,
-			series.MerchantID, first, last)
-		if queryErr != nil {
-			rows.Close()
-			return out, fmt.Errorf("read recurring transaction ids: %w", queryErr)
-		}
-		for txRows.Next() {
-			var id int64
-			if err := txRows.Scan(&id); err != nil {
-				txRows.Close()
-				rows.Close()
-				return out, fmt.Errorf("scan recurring transaction id: %w", err)
-			}
-			series.TransactionIDs = append(series.TransactionIDs, id)
-		}
-		txRows.Close()
-		out.Evidence.Series = append(out.Evidence.Series, series)
+		candidates = append(candidates, series)
 	}
+	rows.Close()
 	if err := rows.Err(); err != nil {
 		return out, err
+	}
+
+	if len(candidates) > 0 {
+		merchantIDs := make([]int64, len(candidates))
+		for i, series := range candidates {
+			merchantIDs[i] = series.MerchantID
+		}
+		debitsByMerchant, err := s.spendingDebitsByMerchant(ctx, merchantIDs, first, last)
+		if err != nil {
+			return out, err
+		}
+
+		for _, series := range candidates {
+			debits := debitsByMerchant[series.MerchantID]
+			dates := make([]time.Time, len(debits))
+			amounts := make([]int64, len(debits))
+			for i, d := range debits {
+				dates[i] = d.date
+				amounts[i] = d.amount
+			}
+
+			if !isValidRecurringSeries(series.MedianAmount, dates, amounts, maxGapDays, amountTolerancePercent) {
+				continue
+			}
+
+			cadenceDays := calculateCadenceDays(dates)
+			if cadenceDays > 0 {
+				series.CadenceDays = &cadenceDays
+			}
+			for _, d := range debits {
+				series.TransactionIDs = append(series.TransactionIDs, d.id)
+			}
+			out.Evidence.Series = append(out.Evidence.Series, series)
+		}
 	}
 
 	if len(out.Evidence.Series) == 0 {
@@ -284,6 +262,40 @@ func (s *Store) Recurring(ctx context.Context, fromMonth, toMonth string) (Recur
 	out.NextStep = "Review and categorize the recurring payments."
 
 	return out, nil
+}
+
+type spendingDebit struct {
+	id     int64
+	date   time.Time
+	amount int64
+}
+
+func (s *Store) spendingDebitsByMerchant(ctx context.Context, merchantIDs []int64, first, last string) (map[int64][]spendingDebit, error) {
+	rows, err := s.db.Query(ctx, `
+		select t.merchant_id, t.id, t.posted_date, t.debit
+		from transaction t
+		where t.merchant_id = any($1) and t.debit > 0 and t.counts_as_spending
+		  and t.posted_date >= $2::date and t.posted_date <= $3::date
+		order by t.merchant_id, t.posted_date, t.id`,
+		merchantIDs, first, last)
+	if err != nil {
+		return nil, fmt.Errorf("read recurring transactions: %w", err)
+	}
+	defer rows.Close()
+
+	byMerchant := map[int64][]spendingDebit{}
+	for rows.Next() {
+		var merchantID int64
+		var d spendingDebit
+		if err := rows.Scan(&merchantID, &d.id, &d.date, &d.amount); err != nil {
+			return nil, fmt.Errorf("scan recurring transaction: %w", err)
+		}
+		byMerchant[merchantID] = append(byMerchant[merchantID], d)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return byMerchant, nil
 }
 
 func isValidRecurringSeries(medianAmount int64, dates []time.Time, amounts []int64, maxGapDays int, tolerancePercent int) bool {
