@@ -188,6 +188,39 @@ describe("POST /api/imports", () => {
     expect(response.status).toBe(403);
   });
 
+  it("does not refresh the session for a wrong origin", async () => {
+    const { refreshIfExpiring } = await import("@/lib/auth/session");
+    vi.mocked(refreshIfExpiring).mockClear();
+    vi.mocked(refreshIfExpiring).mockResolvedValueOnce({
+      accessToken: "test-access-token",
+      refreshToken: "test-refresh-token",
+      expiresAt: Date.now() + 3600 * 1000,
+      subject: "test-subject",
+    });
+
+    vi.stubEnv("OIDC_ISSUER", "https://example.com/realms/test");
+    vi.stubEnv("OIDC_CLIENT_ID", "test-client");
+    vi.stubEnv("SESSION_SECRET", "test-secret-for-deriving-keys");
+    vi.stubEnv("APP_ORIGIN", "https://app.example.com");
+    vi.stubEnv("API_BASE_URL", `http://localhost:${port}`);
+
+    const mockRequest = {
+      method: "POST",
+      headers: new Map([
+        ["origin", "https://evil.example.com"],
+        ["content-type", "multipart/form-data"],
+      ]),
+      body: null,
+    } as unknown as NextRequest;
+
+    const response = await POST(mockRequest);
+    const refreshCalls = vi.mocked(refreshIfExpiring).mock.calls.length;
+    vi.mocked(refreshIfExpiring).mockReset();
+
+    expect(response.status).toBe(403);
+    expect(refreshCalls).toBe(0);
+  });
+
   it("token does not appear in response", async () => {
     const { refreshIfExpiring } = await import("@/lib/auth/session");
     vi.mocked(refreshIfExpiring).mockResolvedValueOnce({

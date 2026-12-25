@@ -6,6 +6,14 @@ import { refreshToken } from "@/lib/auth/oidc";
 export async function POST(request: NextRequest): Promise<Response> {
   const authConfig = getAuthConfig();
 
+  const origin = request.headers.get("origin");
+  if (origin !== authConfig.appOrigin) {
+    return new Response(JSON.stringify({ error: "Forbidden" }), {
+      status: 403,
+      headers: { "content-type": "application/json" },
+    });
+  }
+
   const session = await refreshIfExpiring(authConfig.sessionSecret, async (token) => {
     const data = await refreshToken({
       issuer: authConfig.oidcIssuer,
@@ -24,14 +32,6 @@ export async function POST(request: NextRequest): Promise<Response> {
   if (!session) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
-      headers: { "content-type": "application/json" },
-    });
-  }
-
-  const origin = request.headers.get("origin");
-  if (origin !== authConfig.appOrigin) {
-    return new Response(JSON.stringify({ error: "Forbidden" }), {
-      status: 403,
       headers: { "content-type": "application/json" },
     });
   }
