@@ -31,6 +31,13 @@ describe("formatSAR", () => {
     expect(formatSAR(110)).toBe("1.10");
   });
 
+  it("uses integer math only, no floating point", () => {
+    const result = formatSAR(2575);
+    expect(result).toBe("25.75");
+    expect(typeof result).toBe("string");
+    expect(result.split(".")[1]).toBe("75");
+  });
+
   it("keeps the sign and the fils in front of a negative amount", () => {
     expect(formatSAR(-1250)).toBe("-12.50");
     expect(formatSAR(-5)).toBe("-0.05");
@@ -63,6 +70,11 @@ describe("displaySAR", () => {
     expect(displaySAR(alinmaClosing)).toBe("970.00 SAR");
     expect(displaySAR(alrajhiOpening)).toBe("0.00 SAR");
     expect(displaySAR(alrajhiClosing)).toBe("445.67 SAR");
+  });
+
+  it("includes SAR symbol at the end", () => {
+    const result = displaySAR(2575);
+    expect(result.endsWith(" SAR")).toBe(true);
   });
 
   it("shows a dash when the statement carried no amount", () => {
