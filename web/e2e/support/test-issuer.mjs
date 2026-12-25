@@ -4,7 +4,7 @@ import { URL } from "url";
 
 const PORT = parseInt(process.env.ISSUER_PORT || "8900", 10);
 const ISSUER = process.env.ISSUER_URL || `http://localhost:${PORT}`;
-const CLIENT_ID = "test-client";
+const CLIENT_ID = process.env.OIDC_CLIENT_ID || "test-client";
 
 // Generate RSA 2048 key pair at startup
 const { privateKey: privKeyPem, publicKey: pubKeyPem } = generateKeyPairSync("rsa", {
