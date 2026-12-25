@@ -61,7 +61,7 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request, _ auth.Identity) {
 	}
 
 	now := time.Now()
-	from := now.AddDate(0, -(chatWindow - 1), 0).Format("2006-01")
+	from := monthsBack(now, chatWindow-1)
 	to := now.Format("2006-01")
 	months, err := store.Monthly(r.Context(), from, to)
 	if err != nil {
