@@ -117,7 +117,6 @@ func (s *Store) CardCoverageFromMonths(ctx context.Context, fromMonth, toMonth s
 	return out, nil
 }
 
-// cardPaymentIDsByMonth reads the card payment ids of a month range in one query.
 func (s *Store) cardPaymentIDsByMonth(ctx context.Context, first, last string) (map[string][]int64, error) {
 	rows, err := s.db.Query(ctx, `
 		select to_char(posted_date, 'YYYY-MM'), array_agg(id order by posted_date, id)
