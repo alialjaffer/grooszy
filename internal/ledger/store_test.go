@@ -515,7 +515,7 @@ func TestAccountBalanceIsLatestBalanceAfter(t *testing.T) {
 	}
 }
 
-func TestAccountWithNoTransactionsShowsEmptyMask(t *testing.T) {
+func TestMaskNumberEmptyInputShowsEmptyMask(t *testing.T) {
 	if got := MaskNumber(""); got != "" {
 		t.Fatalf("mask of empty number = %q", got)
 	}

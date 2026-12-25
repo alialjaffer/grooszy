@@ -10,7 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import { displaySAR } from "@/lib/api/types";
-import type { Transaction } from "@/lib/api/types";
+import type { ChartDebitRow } from "@/lib/api/types";
 import {
   ChartCard,
   ChartEmpty,
@@ -38,7 +38,7 @@ function formatDay(day: string): string {
   return dayFormat.format(new Date(`${day}T00:00:00Z`));
 }
 
-export function debitByDay(rows: Transaction[]): SpendingPoint[] {
+export function debitByDay(rows: ChartDebitRow[]): SpendingPoint[] {
   const totals = new Map<string, { debit: number; count: number }>();
 
   for (const row of rows) {
@@ -104,7 +104,7 @@ function SpendingTooltip({ active, label, points }: SpendingTooltipProps) {
 }
 
 export interface SpendingChartProps {
-  rows: Transaction[];
+  rows: ChartDebitRow[];
   totalCount: number;
   from?: string;
   to?: string;

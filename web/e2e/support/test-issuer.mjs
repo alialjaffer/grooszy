@@ -4,7 +4,7 @@ import { URL } from "url";
 
 const PORT = parseInt(process.env.ISSUER_PORT || "8900", 10);
 const ISSUER = process.env.ISSUER_URL || `http://localhost:${PORT}`;
-const CLIENT_ID = "test-client";
+const CLIENT_ID = process.env.OIDC_CLIENT_ID || "test-client";
 
 // Generate RSA 2048 key pair at startup
 const { privateKey: privKeyPem, publicKey: pubKeyPem } = generateKeyPairSync("rsa", {
@@ -113,7 +113,14 @@ const server = createServer(async (req, res) => {
       codeChallengeMethod: params.code_challenge_method,
     });
 
-    const redirectUrl = new URL(params.redirect_uri);
+    let redirectUrl;
+    try {
+      redirectUrl = new URL(params.redirect_uri);
+    } catch {
+      res.writeHead(400);
+      res.end(JSON.stringify({ error: "invalid_request" }));
+      return;
+    }
     redirectUrl.searchParams.set("code", code);
     redirectUrl.searchParams.set("state", params.state);
 

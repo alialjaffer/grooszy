@@ -11,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import { displaySAR } from "@/lib/api/types";
+import { lastDayOfMonth } from "@/lib/utils";
 import type { BnplResponse, SuggestionDecision } from "@/lib/api/types";
 import { DismissedSuggestionCard } from "./DismissedSuggestionCard";
 import { SuggestionDecisionBar } from "./SuggestionDecisionBar";
@@ -120,7 +121,7 @@ export function BnplTrendCard({
                   <tr key={month.month}>
                     <td>
                       <Link
-                        href={`/overview/transactions?from=${month.month}-01&to=${month.month}-31`}
+                        href={`/overview/transactions?from=${month.month}-01&to=${lastDayOfMonth(month.month)}`}
                         className="suggestion-card__link"
                       >
                         {month.month}

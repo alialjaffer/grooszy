@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint:
+  static-checks:
     timeout-minutes: 15
     runs-on: arc-runner-grooszy
     steps:
@@ -37,14 +37,6 @@ jobs:
       - run: npm ci
         working-directory: web
       - run: npm run lint
-        working-directory: web
-
-  typecheck:
-    timeout-minutes: 15
-    runs-on: arc-runner-grooszy
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: npm ci
         working-directory: web
       - run: npm run typecheck
         working-directory: web
@@ -80,11 +72,12 @@ jobs:
       - run: npm run build
         working-directory: web
       - run: go run ./cmd/e2e-fixturegen
+      - run: npx playwright install --with-deps chromium
       - run: npx playwright test
 
   image:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [lint, typecheck, unit, build, e2e]
+    needs: [static-checks, unit, build, e2e]
     timeout-minutes: 30
     runs-on: arc-runner-grooszy
     permissions:
@@ -115,6 +108,8 @@ jobs:
           context: .
           file: web/Dockerfile
           push: true
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
           tags: |
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:latest

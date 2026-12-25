@@ -25,7 +25,7 @@ func (f fakeChatReader) Monthly(context.Context, string, string) ([]ledger.Month
 	return f.months, f.err
 }
 
-func (f fakeChatReader) CardCoverage(context.Context, string, string) (ledger.CardCoverageResult, error) {
+func (f fakeChatReader) CardCoverageFromMonths(context.Context, string, string, []ledger.Month) (ledger.CardCoverageResult, error) {
 	return ledger.CardCoverageResult{Status: "ok", Summary: "One month had card payments without matching purchase statements."}, f.err
 }
 

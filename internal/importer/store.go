@@ -316,25 +316,24 @@ func (s *Store) Commit(ctx context.Context, importID int64, preview *Preview, se
 		return CommitResult{}, ErrNotPending
 	}
 
+	keys, err := importMerchantKeys(preview, selected)
+	if err != nil {
+		return CommitResult{}, err
+	}
+	merchants, err := loadMerchantResolver(ctx, tx, keys)
+	if err != nil {
+		return CommitResult{}, err
+	}
+
 	batch := &pgx.Batch{}
-	resolved := map[[3]string]int64{}
 	for _, i := range selected {
-		if i < 0 || i >= len(preview.Rows) {
-			return CommitResult{}, fmt.Errorf("row %d is out of range", i)
-		}
 		t := preview.Rows[i].Transaction
 
 		var merchantID *int64
 		if t.MerchantRaw != "" {
-			key := [3]string{t.MerchantRaw, t.BillerCode, t.BillerAccount}
-			mid, ok := resolved[key]
-			if !ok {
-				var err error
-				mid, err = findOrCreateMerchant(ctx, tx, t.MerchantRaw, t.BillerCode, t.BillerAccount)
-				if err != nil {
-					return CommitResult{}, err
-				}
-				resolved[key] = mid
+			mid, err := merchants.resolve(ctx, tx, merchantKey{t.MerchantRaw, t.BillerCode, t.BillerAccount})
+			if err != nil {
+				return CommitResult{}, err
 			}
 			merchantID = &mid
 		}
@@ -419,28 +418,7 @@ func findOrCreateMerchant(ctx context.Context, tx pgx.Tx, merchantRaw, billerCod
 		return 0, fmt.Errorf("find merchant by name: %w", err)
 	}
 
-	isBNPL := IsBNPLMerchant(canonical)
-	err = tx.QueryRow(ctx, `
-		insert into merchant (canonical_name, biller_code, biller_account, is_bnpl)
-		values ($1, nullif($2, ''), nullif($3, ''), $4)
-		returning id`,
-		canonical, billerCode, billerAccount, isBNPL).Scan(&id)
-	if err != nil {
-		return 0, fmt.Errorf("create merchant: %w", err)
-	}
-
-	if merchantRaw != canonical {
-		_, err := tx.Exec(ctx, `
-			insert into merchant_alias (merchant_id, raw)
-			values ($1, $2)
-			on conflict (raw) do nothing`,
-			id, merchantRaw)
-		if err != nil {
-			return 0, fmt.Errorf("create alias: %w", err)
-		}
-	}
-
-	return id, nil
+	return createMerchant(ctx, tx, merchantRaw, canonical, billerCode, billerAccount)
 }
 
 // applyMerchantAliases fills Row.MerchantDisplay from the stored display alias,

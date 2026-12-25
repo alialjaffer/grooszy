@@ -36,7 +36,7 @@ func BackfillMerchants(ctx context.Context, pool *pgxpool.Pool) error {
 		}
 
 		rows, err := tx.Query(ctx, `
-			select id, merchant_raw, biller_code, biller_account
+			select id, merchant_raw, coalesce(biller_code, ''), coalesce(biller_account, '')
 			from transaction
 			where merchant_id is null and merchant_raw != ''
 			limit $1`, batchSize)
@@ -45,34 +45,44 @@ func BackfillMerchants(ctx context.Context, pool *pgxpool.Pool) error {
 			return fmt.Errorf("query batch: %w", err)
 		}
 
-		var updates []struct {
-			txID       int64
-			merchantID int64
+		type legacyRow struct {
+			txID          int64
+			merchantRaw   string
+			billerCode    string
+			billerAccount string
 		}
-
+		var legacy []legacyRow
 		for rows.Next() {
-			var txID int64
-			var merchantRaw string
-			var billerCode, billerAccount string
-			if err := rows.Scan(&txID, &merchantRaw, &billerCode, &billerAccount); err != nil {
+			var row legacyRow
+			if err := rows.Scan(&row.txID, &row.merchantRaw, &row.billerCode, &row.billerAccount); err != nil {
 				rows.Close()
 				tx.Rollback(ctx)
 				return fmt.Errorf("scan row: %w", err)
 			}
+			legacy = append(legacy, row)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			tx.Rollback(ctx)
+			return fmt.Errorf("read batch: %w", err)
+		}
 
-			merchantID, err := findOrCreateMerchant(ctx, tx, merchantRaw, billerCode, billerAccount)
+		var updates []struct {
+			txID       int64
+			merchantID int64
+		}
+		for _, row := range legacy {
+			merchantID, err := findOrCreateMerchant(ctx, tx, row.merchantRaw, row.billerCode, row.billerAccount)
 			if err != nil {
-				rows.Close()
 				tx.Rollback(ctx)
-				return fmt.Errorf("resolve merchant for tx %d: %w", txID, err)
+				return fmt.Errorf("resolve merchant for tx %d: %w", row.txID, err)
 			}
 
 			updates = append(updates, struct {
 				txID       int64
 				merchantID int64
-			}{txID, merchantID})
+			}{row.txID, merchantID})
 		}
-		rows.Close()
 
 		for _, u := range updates {
 			_, err := tx.Exec(ctx, `

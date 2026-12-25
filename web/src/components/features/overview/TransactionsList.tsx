@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { displaySAR } from "@/lib/api/types";
-import { getMonthlyOverview, getTransactions } from "@/lib/api/overview";
+import { getChartTransactions, getMonthlyOverview, getTransactions } from "@/lib/api/overview";
 import { getCategories } from "@/lib/api/categories";
-import type { Category, TransactionsResponse, Transaction } from "@/lib/api/types";
+import type { Category, ChartDebitRow, TransactionsResponse, Transaction } from "@/lib/api/types";
 import type { GetTransactionsParams } from "@/lib/api/overview";
 import { Pagination } from "@/components/ui/pagination";
 import { calculatePagination, PER_PAGE_OPTIONS, DEFAULT_PER_PAGE } from "@/lib/pagination";
@@ -14,7 +14,7 @@ import { TransactionFilters } from "./TransactionFilters";
 import { CategoryCell } from "./CategoryCell";
 
 interface ChartRows {
-  rows: Transaction[];
+  rows: ChartDebitRow[];
   totalCount: number;
   from?: string;
   to?: string;
@@ -122,11 +122,8 @@ export function TransactionsList({ searchParams }: TransactionsListProps) {
         params.limit = validPerPage;
         params.offset = (page - 1) * validPerPage;
 
-        const result = await getTransactions(params);
-        setData(result);
-
         setChartUnavailable(false);
-        getTransactions({ ...params, limit: CHART_ROW_LIMIT, offset: 0 })
+        getChartTransactions({ ...params, limit: CHART_ROW_LIMIT, offset: 0 })
           .then((chartResult) => {
             if (cancelled) return;
             setChart({
@@ -139,11 +136,15 @@ export function TransactionsList({ searchParams }: TransactionsListProps) {
           .catch(() => {
             if (!cancelled) setChartUnavailable(true);
           });
+
+        const result = await getTransactions(params);
+        if (!cancelled) setData(result);
       } catch (err) {
+        if (cancelled) return;
         const message = err instanceof Error ? err.message : "Failed to load transactions";
         setError(message);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     }
 

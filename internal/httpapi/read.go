@@ -20,10 +20,17 @@ func monthWindow(w http.ResponseWriter, r *http.Request) (string, string, bool) 
 	}
 	if from == "" {
 		now := time.Now()
-		from = now.AddDate(0, -11, 0).Format("2006-01")
+		from = monthsBack(now, 11)
 		to = now.Format("2006-01")
 	}
 	return from, to, true
+}
+
+// monthsBack returns the YYYY-MM month n months before now. It starts from the
+// first of the month, so a day that does not exist in the target month cannot
+// overflow into the following month.
+func monthsBack(now time.Time, n int) string {
+	return time.Date(now.Year(), now.Month()-time.Month(n), 1, 0, 0, 0, 0, now.Location()).Format("2006-01")
 }
 
 func (s *Server) readStore(w http.ResponseWriter) *ledger.Store {
@@ -139,6 +146,12 @@ func (s *Server) transactions(w http.ResponseWriter, r *http.Request, id auth.Id
 		f.Offset = offset
 	}
 
+	view := q.Get("view")
+	if view != "" && view != "chart" {
+		writeError(w, http.StatusBadRequest, "view must be chart")
+		return
+	}
+
 	result, err := store.Transactions(r.Context(), f)
 	switch {
 	case errors.Is(err, ledger.ErrBadFilter):
@@ -146,6 +159,8 @@ func (s *Server) transactions(w http.ResponseWriter, r *http.Request, id auth.Id
 	case err != nil:
 		s.log.Error("read transactions failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "could not read transactions")
+	case view == "chart":
+		writeJSON(w, http.StatusOK, result.ChartView())
 	default:
 		writeJSON(w, http.StatusOK, result)
 	}

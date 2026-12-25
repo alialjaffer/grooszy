@@ -36,17 +36,17 @@ const emptyDecisions: Record<SuggestionKind, SuggestionDecision> = {
 };
 
 export function leadSuggestion(
-  cardCoverage: CardCoverageResponse,
-  recurring: RecurringResponse,
-  bnpl: BnplResponse,
-  salaryTrend: SalaryTrendResponse,
-  transferMatches: TransferMatchesResponse
+  cardCoverage: CardCoverageResponse | null,
+  recurring: RecurringResponse | null,
+  bnpl: BnplResponse | null,
+  salaryTrend: SalaryTrendResponse | null,
+  transferMatches: TransferMatchesResponse | null
 ): LeadSuggestion {
-  if (cardCoverage.status === "ok" && cardCoverage.decision !== "dismissed") return "coverage";
-  if (recurring.status === "ok" && recurring.decision !== "dismissed") return "recurring";
-  if (bnpl.status === "ok" && bnpl.decision !== "dismissed") return "bnpl";
-  if (salaryTrend.status === "ok" && salaryTrend.decision !== "dismissed") return "salary";
-  if (transferMatches.status === "ok" && transferMatches.decision !== "dismissed") {
+  if (cardCoverage?.status === "ok" && cardCoverage.decision !== "dismissed") return "coverage";
+  if (recurring?.status === "ok" && recurring.decision !== "dismissed") return "recurring";
+  if (bnpl?.status === "ok" && bnpl.decision !== "dismissed") return "bnpl";
+  if (salaryTrend?.status === "ok" && salaryTrend.decision !== "dismissed") return "salary";
+  if (transferMatches?.status === "ok" && transferMatches.decision !== "dismissed") {
     return "transfers";
   }
   return null;
@@ -162,16 +162,13 @@ export function SuggestionsContent() {
     return null;
   }
 
-  const lead =
-    cardCoverage && recurring && bnpl && salaryTrend && transferMatches
-      ? leadSuggestion(
-          { ...cardCoverage, decision: decisions["card-coverage"] },
-          { ...recurring, decision: decisions.recurring },
-          { ...bnpl, decision: decisions.bnpl },
-          { ...salaryTrend, decision: decisions["salary-trend"] },
-          { ...transferMatches, decision: decisions["transfer-matches"] }
-        )
-      : null;
+  const lead = leadSuggestion(
+    cardCoverage ? { ...cardCoverage, decision: decisions["card-coverage"] } : null,
+    recurring ? { ...recurring, decision: decisions.recurring } : null,
+    bnpl ? { ...bnpl, decision: decisions.bnpl } : null,
+    salaryTrend ? { ...salaryTrend, decision: decisions["salary-trend"] } : null,
+    transferMatches ? { ...transferMatches, decision: decisions["transfer-matches"] } : null
+  );
 
   return (
     <>

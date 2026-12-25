@@ -267,15 +267,18 @@ describe("RowsTable", () => {
       />
     );
 
+    let matched = 0;
     rowsToRender.forEach((row) => {
       const cells = container.querySelectorAll("td");
       for (const cell of cells) {
         if (cell.textContent?.includes(row.description_raw)) {
+          matched++;
           expect(cell.getAttribute("dir")).toBe("auto");
           break;
         }
       }
     });
+    expect(matched).toBeGreaterThan(0);
   });
 });
 

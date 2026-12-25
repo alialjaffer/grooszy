@@ -13,8 +13,7 @@ export default async function HealthPage() {
   const session = await readSession(config.sessionSecret);
   const subject = session?.subject || "unknown";
 
-  const healthResult = await probeHealth();
-  const readinessResult = await probeReadiness();
+  const [healthResult, readinessResult] = await Promise.all([probeHealth(), probeReadiness()]);
 
   const passCount = [true, healthResult.status === "ready", readinessResult.status === "ready"].filter(Boolean).length;
   const totalChecks = 3;

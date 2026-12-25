@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { displaySAR } from "@/lib/api/types";
+import { lastDayOfMonth } from "@/lib/utils";
 import type { CardCoverageResponse, SuggestionDecision } from "@/lib/api/types";
 import { DismissedSuggestionCard } from "./DismissedSuggestionCard";
 import { SuggestionDecisionBar } from "./SuggestionDecisionBar";
@@ -71,7 +72,7 @@ export function CreditCardCoverageCard({
                   <tr key={month.month}>
                     <td>
                       <Link
-                        href={`/overview/transactions?from=${month.month}-01&to=${month.month}-31&bucket=card_payments`}
+                        href={`/overview/transactions?from=${month.month}-01&to=${lastDayOfMonth(month.month)}&bucket=card_payments`}
                         className="suggestion-card__link"
                       >
                         {month.month}

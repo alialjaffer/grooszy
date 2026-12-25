@@ -216,6 +216,13 @@ export interface TransactionsResponse {
   total_credit: number;
 }
 
+export type ChartDebitRow = Pick<Transaction, "posted_date" | "debit">;
+
+export interface ChartTransactionsResponse {
+  rows: ChartDebitRow[];
+  total_count: number;
+}
+
 export interface Category {
   id: number;
   name: string;

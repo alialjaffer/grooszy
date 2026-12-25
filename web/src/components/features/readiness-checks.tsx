@@ -28,8 +28,7 @@ function CheckIcon({ state }: { state: Check["state"] }) {
 }
 
 export async function ReadinessChecks() {
-  const healthResult = await probeHealth();
-  const readinessResult = await probeReadiness();
+  const [healthResult, readinessResult] = await Promise.all([probeHealth(), probeReadiness()]);
 
   const checks: Check[] = [
     {
