@@ -89,4 +89,4 @@ reset_database
 
 echo "Running Playwright tests..."
 export CLUSTER=1
-npx playwright test "${PLAYWRIGHT_ARGS[@]}" --reporter=line --workers=1
+npx playwright test "${PLAYWRIGHT_ARGS[@]+"${PLAYWRIGHT_ARGS[@]}"}" --reporter=line --workers=1
