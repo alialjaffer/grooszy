@@ -262,20 +262,21 @@ test("(h) tampered state on callback shows error=invalid_state", async ({
   // Wait a moment for the authorize request to go through
   await page.waitForTimeout(1000);
 
+  expect(capturedState).not.toBe("");
+
   // We'll directly navigate to the callback with a tampered state
-  if (capturedState) {
-    const tamperedState = "tampered-state-value";
-    const fakeCode = "fake-auth-code";
+  const tamperedState = "tampered-state-value";
+  const fakeCode = "fake-auth-code";
+  expect(tamperedState).not.toBe(capturedState);
 
-    await page.goto(
-      `${APP_ORIGIN}/api/auth/callback?code=${fakeCode}&state=${tamperedState}`
-    );
+  await page.goto(
+    `${APP_ORIGIN}/api/auth/callback?code=${fakeCode}&state=${tamperedState}`
+  );
 
-    // Should redirect to signin with error
-    await page.waitForURL("**/signin*", { timeout: 5000 });
-    expect(page.url()).toContain("signin");
-    expect(page.url()).toContain("error=invalid_state");
-  }
+  // Should redirect to signin with error
+  await page.waitForURL("**/signin*", { timeout: 5000 });
+  expect(page.url()).toContain("signin");
+  expect(page.url()).toContain("error=invalid_state");
 });
 
 // Test (i): Sign-in error parameter displays readable message
