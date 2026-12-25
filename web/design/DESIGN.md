@@ -34,13 +34,7 @@ The product is a private tool for one person, not a marketing site. The mood is
 precise and alive: numbers are the content, so the surface stays quiet and one
 vibrant accent carries attention.
 
-| Role | Light | Dark |
-|---|---|---|
-| Accent (primary action) | `#a3e635` lime with ink text | `#bef264` lime with near-black text |
-| Page | `#fbfaf7` warm white | `#0b0f0c` green-black |
-| Body text | `#14140f` | `#f2f5ec` |
-| Destructive | `#c81e4a` | `#e11d48` |
-| Data viz | 8 hues, all above 4.5:1 on both pages | same hue order, lighter tints |
+Charts take their hues from `data-viz` in `tokens.json`.
 
 UI/UX Pro Max recommends a trust-blue and profit-green palette for a personal
 finance tracker. That palette is not vibrant, and vibrancy was an explicit
@@ -56,41 +50,15 @@ The logo is the lowercase g of Bricolage Grotesque on a lime tile.
 The interface does not invent a second palette: the accent in the tokens is the
 tile, and the type in the tokens is the face the mark is cut from.
 
-| Token | Light | Dark | Use |
-|---|---|---|---|
-| `brand.tile` | `#a3e635` | same | Tile behind the g |
-| `brand.tile-ink` | `#14140f` | same | The g on the tile |
-| `brand.mark` | `#14140f` | `#a3e635` | Mark on the page |
-| `brand.mark-inverse` | `#a3e635` | same | Reversed mark |
-
 Lime is a surface, never text: ink on lime is 12.25:1, lime on the light page is
 1.44:1. The header uses a 24px tile, a 12px gap, and the wordmark at 18px
 weight 600. The favicon, app icon and web manifest all come from the same tile.
 
 ## Tokens beyond colour
 
-Colour is the semantic tier: `action`, `feedback`, `text`, `surface`, `border`,
-`interactive`, plus `data-viz`. The other groups are flat scales:
-
-| Group | Emits | Notes |
-|---|---|---|
-| `font` | `--font-*`, `--text-*`, `--weight-*`, `--leading-*`, `--tracking-*` | Body 16px, display 48px, so the 2.5x display rule holds. Sans is Bricolage Grotesque, self-hosted by `next/font` |
-| `space` | `--space-1` to `--space-24` | 4px base unit, key is the multiplier |
-| `size` | `--size-control-*`, `--size-icon-*`, `--size-container-*`, `--size-measure-*` | Default control is 44px, the project floor |
-| `radius` | `--radius-sm` to `--radius-full` | |
-| `shadow` | `--shadow-sm` to `--shadow-lg` | Cards use a border; shadow marks something that floats |
-| `shadows.focus-ring` | `--shadow-focus-ring` | Page-coloured gap, then a 2px `border.focus` ring. Follows dark mode |
-| `motion` | `--duration-*`, `--ease-*` | 150 to 300ms |
-| `breakpoints` | `--bp-*` | Mobile-first `min-width` values |
-| `z` | `--z-*` | |
+Cards use a border; a shadow marks something that floats. The default control is 44px, the project floor. The token groups are in `tokens.json`.
 
 ## Checks
-
-The token, contrast, and theme-build checks last passed on 2026-10-28. Every
-alias resolved, the palette held 233 valid tokens, the theme emitted 145 light
-variables and 68 dark overrides, and every required contrast pair passed in both
-modes. The lowest required ratio is the control border at 3.35:1 light and
-3.42:1 dark.
 
 Those checks need the private design kit and no longer run in CI. Render gates
 ran in CI during development and were dropped with the kit.
