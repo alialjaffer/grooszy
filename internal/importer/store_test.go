@@ -493,7 +493,9 @@ func TestEmptyMerchantRawLeavesNullMerchantID(t *testing.T) {
 	}
 
 	var count int
-	store.pool.QueryRow(ctx, `select count(*) from merchant`).Scan(&count)
+	if err := store.pool.QueryRow(ctx, `select count(*) from merchant`).Scan(&count); err != nil {
+		t.Fatalf("count merchants: %v", err)
+	}
 	if count != 0 {
 		t.Fatalf("merchant count = %d, want 0", count)
 	}
